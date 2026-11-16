@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冒險者猜拳大對決</title>
+<style>
+:root { --bg:#101827; --panel:#1d2a40; --accent:#f6c453; --text:#f5f7fb; --muted:#b8c4d8; }
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top,#283b59,var(--bg) 60%);font-family:system-ui,"Noto Sans TC",sans-serif;color:var(--text)}
+main{width:min(720px,100%);background:rgba(29,42,64,.96);border:1px solid #40516b;border-radius:24px;padding:clamp(18px,4vw,32px);box-shadow:0 18px 60px #0005}
+h1{text-align:center;margin:0 0 8px;font-size:clamp(1.6rem,5vw,2.3rem)}.subtitle{text-align:center;color:var(--muted);margin:0 0 24px}
+label{display:block;margin:12px 0 6px;color:var(--muted)}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #52647e;background:#101827;color:var(--text);font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;padding:13px 16px;font:inherit;font-weight:700;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:active{transform:translateY(1px)}
+.primary{background:var(--accent);color:#202536;width:100%;margin-top:16px}
+#game{display:none}.score{display:flex;justify-content:space-around;gap:10px;text-align:center;background:#101827;border-radius:16px;padding:16px;margin:20px 0}
+.score strong{display:block;font-size:2rem;color:var(--accent)}.score span{color:var(--muted)}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.fighter{background:#263650;border-radius:16px;padding:18px;text-align:center;min-height:140px}.fighter .emoji{font-size:3.5rem;display:block}.fighter h3{margin:6px 0}
+.prompt{text-align:center;color:var(--muted);margin:18px 0 10px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choice{background:#e8eef8;color:#1c2638;font-size:1.05rem}.choice span{display:block;font-size:2rem;margin-bottom:4px}
+#message{min-height:48px;text-align:center;font-weight:700;font-size:1.15rem;margin:18px 0 0}
+#restart{display:none;background:#dbe5f4;color:#1c2638;width:100%;margin-top:14px}
+@media(max-width:440px){.choices{grid-template-columns:1fr}.choice span{display:inline;margin-right:8px}.arena{grid-template-columns:1fr 1fr}.fighter{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<h1>✊✋✌️ 冒險者猜拳大對決</h1>
+<p class="subtitle">先取得 3 勝，成為猜拳大師！</p>
+<section id="setup">
+<label for="name">冒險者名字</label>
+<input id="name" placeholder="請輸入你的名字" maxlength="20" value="">
+<label for="equipment">選擇你的裝備</label>
+<select id="equipment"><option>黃金鍵盤</option><option>魔法魔杖</option><option>勇者盾牌</option><option>幸運手套</option></select>
+<button class="primary" id="start">⚔️ 開始冒險</button>
+</section>
+<section id="game">
+<div id="welcome" class="subtitle"></div>
+<div class="score">
+<div><span id="playerLabel">冒險者</span><strong id="playerScore">0</strong><span>勝</span></div>
+<div><span>電腦</span><strong id="computerScore">0</strong><span>勝</span></div>
+</div>
+<div class="arena">
+<div class="fighter"><h3 id="playerTitle">你</h3><span class="emoji" id="playerEmoji">❔</span><div id="playerText">等待出拳</div></div>
+<div class="fighter"><h3>電腦</h3><span class="emoji" id="computerEmoji">❔</span><div id="computerText">等待出拳</div></div>
+</div>
+<p class="prompt" id="prompt">選擇你的出拳！</p>
+<div class="choices" id="choices">
+<button class="choice" data-choice="剪刀"><span>✌️</span>剪刀</button>
+<button class="choice" data-choice="石頭"><span>✊</span>石頭</button>
+<button class="choice" data-choice="布"><span>✋</span>布</button>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
+<button id="restart">🔄 再玩一次</button>
+</section>
+</main>
+<script>
+const beats = {剪刀:"布", 石頭:"剪刀", 布:"石頭"};
+const emojis = {剪刀:"✌️", 石頭:"✊", 布:"✋"};
+let name = "冒險者", equipment = "", playerWins = 0, computerWins = 0, round = 1, ended = false;
+const $ = id => document.getElementById(id);
+$("start").addEventListener("click", () => {
+ name = $("name").value.trim() || "冒險者";
+ equipment = $("equipment").value;
+ playerWins = computerWins = 0; round = 1; ended = false;
+ $("setup").style.display = "none"; $("game").style.display = "block";
+ $("welcome").textContent = `歡迎勇敢的冒險者【${name}】！你已裝備【${equipment}】。`;
+ $("playerLabel").textContent = name; $("playerTitle").textContent = name;
+ updateScore(); resetRound(); $("message").textContent = "冒險開始！請出拳。";
+});
+function updateScore(){ $("playerScore").textContent = playerWins; $("computerScore").textContent = computerWins; }
+function resetRound(){
+ $("playerEmoji").textContent = $("computerEmoji").textContent = "❔";
+ $("playerText").textContent = $("computerText").textContent = "等待出拳";
+ $("prompt").textContent = `第 ${round} 回合：選擇你的出拳！`;
+ $("choices").style.display = "grid";
+}
+document.querySelectorAll(".choice").forEach(btn => btn.addEventListener("click", () => {
+ if(ended) return;
+ const p = btn.dataset.choice;
+ const c = ["剪刀","石頭","布"][Math.floor(Math.random()*3)];
+ $("playerEmoji").textContent = emojis[p]; $("computerEmoji").textContent = emojis[c];
+ $("playerText").textContent = p; $("computerText").textContent = c;
+ if(p === c) $("message").textContent = "🤝 平手！這回合沒有人得分。";
+ else if(beats[p] === c){playerWins++; $("message").textContent = "🎉 你贏了這回合！";}
+ else {computerWins++; $("message").textContent = "💥 電腦贏了這回合！";}
+ updateScore();
+ if(playerWins >= 3 || computerWins >= 3){
+   ended = true; $("choices").style.display = "none"; $("restart").style.display = "block";
+   $("prompt").textContent = "=== 🌟 最終結果 🌟 ===";
+   $("message").textContent = playerWins === 3
+    ? `🏆 恭喜 ${name} 以 ${playerWins} : ${computerWins} 擊敗電腦，成為猜拳大師！`
+    : `💻 電腦以 ${computerWins} : ${playerWins} 獲得最終勝利，下次再來挑戰！`;
+ } else {round++; $("prompt").textContent = `目前戰況：你 ${playerWins} 勝｜電腦 ${computerWins} 勝。繼續下一回合！`;}
+}));
+$("restart").addEventListener("click", () => {
+ playerWins = computerWins = 0; round = 1; ended = false;
+ $("restart").style.display = "none"; updateScore(); resetRound(); $("message").textContent = "新的一場冒險開始！";
+});
+</script>
+</body>
+</html>
